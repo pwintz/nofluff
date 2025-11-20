@@ -1,0 +1,206 @@
+% nofluff - Only show theorems, lemmas, and other result environments.
+% 
+% (c) 2025 - Paul Wintz
+% 
+% Based on this StackExchange answer: https://tex.stackexchange.com/questions/291639/how-to-print-out-only-statements-theorems-lemmata-etc-from-a-tex-file/291682#291682
+%
+%% This program can be redistributed and/or modified under the terms
+%% of the LaTeX Project Public License Distributed from CTAN archives
+%% in directory macros/latex/base/lppl.txt.
+% 
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{nofluff}[2025/07/17 v0.01 Only show theorems, lemmas, and other result environments.]
+
+% TODO: Add ability to keep sections: https://tex.stackexchange.com/questions/355313/including-section-in-an-environment
+
+% The expl3 package provides the LaTeX3 programming layer.
+\RequirePackage{expl3}
+% The `atbegshi' package provides \AtBeginShipout for modifying pages before they shipped out to PDF.
+\RequirePackage{atbegshi} 
+% We use \NewEnviron from environ to create environments that do not show their contents.
+\RequirePackage{environ}
+\RequirePackage{etoolbox}
+
+\ExplSyntaxOn % Enable LaTeX3 Programming layer
+  
+% ╭─────────────────────────────────────────╮
+% │             Define Messages             │
+% ╰─────────────────────────────────────────╯
+\msg_new:nnn {nofluff} {loadBeforePackageX} {The~nofluff~package~must~be~loaded~before~the~"#1"~package.}
+
+
+\bool_set_false:N \l__nofluff_disable_bool
+
+\keys_define:nn { nofluff }{% Define list of key-value options
+  % ───── Define Boolean Key-Value Option: "disable" ─────
+  disable .bool_set:N = \l__nofluff_disable_bool,
+  disable .default:n = {true},
+  disable .value_forbidden:n = true,
+  
+  
+}
+% To parse keys passed as package options. See https://tex.stackexchange.com/a/15840/153678
+\RequirePackage{l3keys2e}
+\ProcessKeysOptions { nofluff }
+
+\bool_if:NTF \l__nofluff_disable_bool 
+{% If disabled.
+    % Create 'fluff' environment that shows contents when nofluff is disabled.
+    \newenvironment{fluff}{}{}
+    % Create 'notFluff' environment that shows contents when nofluff is disabled.
+    \newenvironment{notFluff}{}{}
+}{% If not disabled.
+
+
+  % Define \handleThisPage as a no-op macro, 
+  % which we redefine if the document is configured 
+  % to only show theorems and lemmas
+  \newcommand{\handleThisPage}{}
+  \AtBeginShipout{\handleThisPage}
+  \RequirePackage{answers}
+
+  % Define associations between the "lemma", "theorem", etc.
+  % environments (in this document) and `nofluff@lemma' and 
+  % `nofluff@theorem', which are written in a file named `nofluff@file.tex'.
+
+  % Rename assumption environment.
+  \let\xassumption=\assumption
+  \let\endxassumption=\endassumption
+  \let\assumption\undefined
+  \let\endassumption\undefined
+  \Newassociation{assumption}{nofluff@assumption}{nofluff}
+  \renewenvironment{nofluff@assumption}[1]{\begin{xassumption}}{\end{xassumption}}
+  % Rename corollary environment.
+  \let\xcorollary=\corollary
+  \let\endxcorollary=\endcorollary
+  \let\corollary\undefined
+  \let\endcorollary\undefined
+  \Newassociation{corollary}{nofluff@corollary}{nofluff}
+  \renewenvironment{nofluff@corollary}[1]{\begin{xcorollary}}{\end{xcorollary}}
+  % Rename conjecture environment.
+  \let\xconjecture=\conjecture
+  \let\endxconjecture=\endconjecture
+  \let\conjecture\undefined
+  \let\endconjecture\undefined
+  \Newassociation{conjecture}{nofluff@conjecture}{nofluff}
+  \renewenvironment{nofluff@conjecture}[1]{\begin{xconjecture}}{\end{xconjecture}}
+  % Rename definition environment.
+  \let\xdefinition=\definition
+  \let\endxdefinition=\enddefinition
+  \let\definition\undefined
+  \let\enddefinition\undefined
+  \Newassociation{definition}{nofluff@definition}{nofluff}
+  \renewenvironment{nofluff@definition}[1]{\begin{xdefinition}}{\end{xdefinition}}
+  % Rename lemma environment.
+  \let\xlemma=\lemma
+  \let\endxlemma=\endlemma
+  \let\lemma\undefined
+  \let\endlemma\undefined
+  \Newassociation{lemma}{nofluff@lemma}{nofluff}
+  \renewenvironment{nofluff@lemma}[1]{\begin{xlemma}}{\end{xlemma}}
+  % Rename theorem environment.
+  \let\xtheorem=\theorem
+  \let\endxtheorem=\endtheorem
+  \let\theorem\undefined
+  \let\endtheorem\undefined
+  \Newassociation{theorem}{nofluff@theorem}{nofluff}
+  \renewenvironment{nofluff@theorem}[1]{\begin{xtheorem}}{\end{xtheorem}}
+  % Rename proposition environment.
+  \let\xproposition=\proposition
+  \let\endxproposition=\endproposition
+  \let\proposition\undefined
+  \let\endproposition\undefined
+  \Newassociation{proposition}{nofluff@proposition}{nofluff}
+  \renewenvironment{nofluff@proposition}[1]{\begin{xproposition}}{\end{xproposition}}
+  % Rename proof environment.
+  
+  \ExplSyntaxOn
+    % \cs_if_exist:cT { proof* } {
+    %   % TODO: Move this the message definition to the top of the package or class file in a central message-definition section.
+    %   \char_set_catcode_space:n { `\ }% Change category code of spaces to 12 so spaces can be typed directly, instead of "~"
+    %     \msg_new:nnn {nofluff} {message_id} {proof* environment was defined}
+    %   \char_set_catcode_ignore:n { `\ }% Reset category code of spaces.
+    %   \msg_fatal:nn0 { nofluff } { message_id } 0 
+    %   \cs_undefine:c { proof* }
+    % }
+  \cs_new_eq:cc  { xProof }    { proof }
+  \cs_new_eq:cc  { endxProof } { endproof }
+  \cs_undefine:c { proof }
+  \cs_undefine:c { endproof }
+  % \cs_undefine:c { proof* }
+  % \cs_undefine:c { endproof* }
+  % \let\proof=\undefined
+  \Newassociation{proof}       {nofluff@proof}       {nofluff}
+  \renewenvironment{nofluff@proof}       [1]{\begin{xProof}}       {\end{xProof}}
+
+  
+  
+  % \cs_new_eq:cc  { xProofStarred }    { proof* }
+  % \cs_new_eq:cc  { endxProofStarred } { endproof* }
+  % \cs_undefine:c { proof* }
+  % \cs_undefine:c { endproof* }
+  % \Newassociation{proofStarred}{nofluff@proofStarred}{nofluff}
+  % \renewenvironment{nofluff@proofStarred}[1]{\xProofStarred}{\endxProofStarred}
+    % \cs_new_eq:cc  { proof* }    { proofStarred }
+    % \cs_new_eq:cc  { endproof* } { endproofStarred }
+    \ifcsdef{proof*}{% If \proof* is defined...
+      \renewenvironment{proof*}{}{}
+    }{% Else, if \proof* is not defined...
+    }%
+    
+  % \@ifpackageloaded{hideproofs}{% If hideproofs package...
+  %   \msg_fatal:nnn {nofluff}{loadBeforePackageX}{hideproofs}
+  % }{}%
+  % \let\xProof=\proof
+  % \let\endxProof=\endproof
+  % \let\proof\undefined
+  % \let\endproof\undefined
+  % Rename proof* environment.
+  % \let\csname xProof*\endcsname=\csname xProof\endcsname
+  % \let\endxProof*=\endproof*
+  % \let\proof*\undefined
+  % \let\endproof*\undefined
+  \Newassociation{notFluff}{nofluff@notFluff}{nofluff}
+  \renewenvironment{nofluff@notFluff}[1]{}{}
+
+  % Create fluff environment that does not show contents when this package is enabled.
+  \NewEnviron{fluff}{}
+
+  % \Newassociation{proof}{nofluff@proof}{nofluff}
+  % \Newassociation{proof*}{nofluff@proof*}{nofluff}
+  % \renewenvironment{nofluff@proof}{\begin{xProof}}{\end{xProof}}
+
+  % \let\mtlemma\xlemma
+  % \let\endmtlemma\endxlemma
+  % \let\mtproof\xProof
+  % \let\endmtproof\endxProof
+
+  % Change the extension of the "solution" file from the default ".tex" to ".aux.tex". 
+  % This helps clarify that the generated files are build artifacts and shouldn't be changed, and allows for IDEs to render the text differently, helping editors to not accidentally work on the .aux file, leading to their changes being lost in the next compilation.
+  \renewcommand{\solutionextension}{aux.tex}
+  % Start writing to nofluff.aux.
+  \Opensolutionfile{nofluff}
+  % Redefine \handleThisPage to discard the page during shipout.
+  \let\handleThisPage\AtBeginShipoutDiscard%
+  \AtEndDocument{%
+    % Clear the page to force the last page before the 
+    % end of the document to be shipout'ed and discarded.
+    \clearpage%
+    % Reset the numbering. Otherwise the page number 
+    % counts the discarded pages.
+    \pagenumbering{arabic}
+    % Make \handleThisPage a no-op again, so that we can 
+    % insert pages.
+    \let\handleThisPage\relax
+    % Stop writing to nofluff.aux.
+    \Closesolutionfile{nofluff}
+    % Insert the contents of nofluff.aux.
+    \Readsolutionfile{nofluff}%
+  }
+}
+
+\ExplSyntaxOff% Disable LaTeX3 Programming layer
+
+\endinput% Stop input here when this file is loaded.
+%%
+%% End of file `nofluff.sty'.

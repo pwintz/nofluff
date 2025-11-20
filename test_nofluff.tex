@@ -1,0 +1,27 @@
+% Disable LTeX for this file (https://valentjn.github.io/ltex/advanced-usage.html#magic-comments)
+% LTeX: enabled=false
+\documentclass[
+  % 10pt, % Font size
+  % final,
+  % draft 
+  % letterpaper, 10pt, conference, % <- ieeeconf
+]{article}
+
+% Change the search path to include "./packages/".
+\makeatletter
+\def\input@path{{./packages/}}
+\makeatother
+
+\usepackage[
+  % disable
+]{nofluff} 
+
+\begin{document}
+
+Here is some fluffy text.
+\begin{notFluff}%
+  This is not fluff.
+\end{notFluff}%
+Here is more fluffy phlophy phlough. 
+
+\end{document}
